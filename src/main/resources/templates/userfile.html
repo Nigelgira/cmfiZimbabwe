@@ -1,0 +1,444 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" xmlns:sec="http://www.w3.org/1999/xhtml">
+<head>
+  <title>User Files - View & Download</title>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" />
+  <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;600&display=swap" rel="stylesheet" />
+
+  <style>
+    body {
+      margin: 0;
+      font-family: 'Poppins', sans-serif;
+      background-color: #121212;
+      color: #fff;
+      display: flex;
+      flex-direction: column;
+      min-height: 120vh;
+    }
+    /* Header styles */
+    .header {
+      background: #1e1e1e;
+      padding: 10px 20px;
+      box-shadow: 0 2px 15px rgba(0, 0, 0, 0.3);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      position: sticky;
+      top: 0;
+      z-index: 999;
+    }
+    .header .icon-group {
+      display: flex;
+      gap: 15px;
+    }
+    .header button {
+      background: none;
+      border: none;
+      color: #fff;
+      font-size: 1.5em;
+      cursor: pointer;
+    }
+    .sidebar {
+      width: 200px;
+      background: #1e1e1e;
+      padding: 20px;
+      position: fixed;
+      top: 0;
+      left: -250px; /* Hidden by default */
+      height: 100%;
+      z-index: 1000;
+      transition: left 0.3s ease;
+    }
+    .sidebar.active {
+      left: 0; /* Show when active */
+    }
+    .toggle-btn {
+      background: none;
+      border: none;
+      color: #fff;
+      font-size: 1.5em;
+      cursor: pointer;
+      margin-bottom: 20px; /* Space below the toggle icon */
+    }
+    .sidebar button {
+      background: none;
+      border: none;
+      color: #fff;
+      font-size: 1.2em;
+      cursor: pointer;
+      display: block;
+      margin: 10px 0;
+    }
+    .container {
+      margin-left: 0;
+      padding: 30px;
+      flex: 1;
+      transition: margin-left 0.3s ease;
+    }
+    /* When sidebar is active, shift container */
+    .sidebar.active ~ .container {
+      margin-left: 250px;
+    }
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 50px;
+    }
+    @media(max-width: 1024px) {
+      .grid { grid-template-columns: repeat(2, 1fr); }
+    }
+    @media(max-width: 600px) {
+      .grid { grid-template-columns: 1fr; }
+    }
+    .card {
+      background: #222;
+      border-radius: 10px;
+      overflow: hidden;
+      cursor: pointer;
+      transition: transform 0.3s;
+      box-shadow: 0 2px 10px rgba(0, 0, 0, 0.5);
+    }
+    .card:hover {
+      transform: scale(1.05);
+    }
+    .preview {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      height: 180px;
+      background: #333;
+      padding: 10px;
+    }
+    .preview img, .preview video {
+      max-width: 100%;
+      max-height: 100%;
+      border-radius: 8px;
+      object-fit: cover;
+    }
+    /* Button styles */
+    .category-btn {
+      padding: 8px 20px;
+      border: none;
+      border-radius: 25px;
+      background: #333;
+      cursor: pointer;
+      font-weight: 600;
+      font-size: 0.95em;
+      transition: all 0.3s ease;
+    }
+    .category-btn:hover, .category-btn.active {
+      background: #007bff;
+      color: #fff;
+    }
+    .change-bg-btn {
+      margin-top: 20px;
+      padding: 10px 15px;
+      background: #007bff;
+      color: #fff;
+      border: none;
+      border-radius: 5px;
+      cursor: pointer;
+      transition: background 0.3s;
+    }
+    .change-bg-btn:hover {
+      background: #0056b3;
+    }
+    /* Styles for media popup modal */
+    #mediaPreviewModal {
+      display: none; /* Hidden by default */
+      position: fixed;
+      top: 0; left: 0;
+      width: 100%; height: 100%;
+      background: rgba(0,0,0,0.8);
+      align-items: center;
+      justify-content: center;
+      z-index: 2000;
+    }
+    #mediaPreviewModal .popup-content {
+      position: relative;
+      max-width: 90%;
+      max-height: 90%;
+      background: #fff;
+      padding: 20px;
+      border-radius: 10px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+    }
+    #mediaPreviewModal .close-btn {
+      position: absolute;
+      top: 10px;
+      right: 10px;
+      background: none;
+      border: none;
+      font-size: 1.5em;
+      cursor: pointer;
+      color: #333;
+    }
+
+    /* --- New styles for speech PDF upload popup --- */
+    #speechPopup {
+      display: none;
+      position: fixed;
+      top: 0; left: 0;
+      width: 100%; height: 100%;
+      background: rgba(0, 0, 0, 0.8);
+      align-items: center;
+      justify-content: center;
+      z-index: 3000;
+    }
+    #speechPopup .popup-content {
+      background: #fff;
+      padding: 20px;
+      border-radius: 10px;
+      max-width: 400px;
+      width: 90%;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+    }
+    #speechPopup h3 {
+      margin-top: 0;
+      margin-bottom: 15px;
+    }
+  </style>
+</head>
+<body>
+
+<!-- Sidebar -->
+<div class="sidebar" id="sidebar">
+  <button class="toggle-btn" onclick="toggleSidebar()">✕</button>
+  <h2>SynapseSpace</h2>
+  <button class="category-btn active" onclick="filterCategory('all')">All Files</button>
+  <button class="category-btn" onclick="filterCategory('images')">Pictures</button>
+  <button class="category-btn" onclick="filterCategory('music')">Music</button>
+  <button class="category-btn" onclick="filterCategory('pdfs')">PDFs</button>
+  <button class="category-btn" onclick="filterCategory('videos')">Videos</button>
+  <button class="change-bg-btn" onclick="changeBackgroundColor()">Change Background</button>
+</div>
+
+<!-- Header -->
+<div class="header">
+  <button onclick="toggleSidebar()">☰</button>
+  <span class="username" th:text="${session.username}"></span>
+  <div class="icon-group">
+    <input type="text" id="searchInput" placeholder="Search files..." oninput="filterSearch()" style="width: 200px; padding: 10px; border-radius: 5px; border: 1px solid #555; background: #2a2a2a; color: #fff;"/>
+
+    <button id="read" title="Open Speech reading page"><a th:href="@{/read}" style="color:inherit; text-decoration:none;" >
+      <i class="fas fa-microphone"></i></a>
+    </button>
+    <button id="u"><a th:href="@{/snake}" style="color:inherit; text-decoration:none;" title="Snakes">
+      <i class="fa-solid fa-dice"></i>
+    </a></button>
+    <button id="open"><a th:href="@{/user/create-password}" style="color:inherit; text-decoration:none;" title="change password">
+      <i class="fas fa-cogs"></i>
+    </a></button>
+    <button id="op"><a th:href="@{/posts}" style="color:inherit; text-decoration:none;" title="chart">
+      <i class="fas fa-person"></i>
+    </a></button>
+    <button id="r"><a th:href="@{/game}" style="color:inherit; text-decoration:none;" title="snakes and ladders">
+      <i class="fa-solid fa-dice"></i>
+    </a></button>
+    <button id="o"><a th:href="@{/auth/login}" style="color:inherit; text-decoration:none;" title="logout">
+      <i class="fas fa-sign-out-alt"></i>
+    </a></button>
+  </div>
+</div>
+
+<!-- Files grid -->
+<div class="container" id="files-container">
+  <div class="grid" id="files-grid">
+    <!-- Replace this with your actual Thymeleaf loop or static cards -->
+    <!-- Example card: -->
+    <div th:each="fileRecord : ${fileRecords}"
+         class="card"
+         th:attr="data-media-url=@{/media/{id}(id=${fileRecord.id})}, data-media-type=${fileRecord.contentType}">
+      <div class="preview" onclick="openMediaViewer(this)">
+        <div th:if="${#strings.startsWith(fileRecord.contentType, 'image/')}" style="display:flex; align-items:center; justify-content:center;">
+          <img th:src="'data:' + ${fileRecord.contentType} + ';base64,' + ${fileRecord.fileContentBase64}" th:alt="${fileRecord.fileName}" />
+        </div>
+        <div th:if="${fileRecord.contentType=='application/pdf'}" class="placeholder">
+          <i class="fas fa-file-pdf"></i> <span th:text="${fileRecord.fileName}">PDF Document</span>
+        </div>
+        <div th:if="${#strings.startsWith(fileRecord.contentType, 'video/')}" style="display:flex; align-items:center; justify-content:center;">
+          <video th:src="@{/media/{id}(id=${fileRecord.id})}" controls style="max-width:100%; max-height:100%; border-radius:10px;"></video>
+        </div>
+        <div th:if="${#strings.startsWith(fileRecord.contentType, 'audio/')}" class="placeholder">
+          <i class="fas fa-file-audio"></i> <span th:text="${fileRecord.fileName}">Audio File</span>
+        </div>
+      </div>
+      <div class="action-icons">
+        <a class="icon-btn" th:href="@{/media/{id}(id=${fileRecord.id})}" download th:title="'Download ' + ${fileRecord.fileName}"><i class="fas fa-download"></i></a>
+      </div>
+      <div class="filename" th:text="${fileRecord.fileName}">File Name</div>
+    </div>
+  </div>
+</div>
+
+<!-- Media preview popup modal -->
+<div id="mediaPreviewModal" style="display:none; position:fixed; top:0; left:0; width:100%; height:100%; background: rgba(0,0,0,0.8); align-items: center; justify-content: center; z-index: 2000;">
+  <div style="position: relative; max-width:90%; max-height:90%; background:#fff; padding:20px; border-radius:10px; display:flex; flex-direction:column; align-items:center;">
+    <button style="position:absolute; top:10px; right:10px; background:none; border:none; font-size:1.5em; cursor:pointer;" onclick="closeMediaPreview()">×</button>
+    <div id="mediaPreviewContent" style="max-width:100%; max-height:100%; overflow:auto; display:flex; align-items:center; justify-content:center;"></div>
+  </div>
+</div>
+
+<!-- Speech PDF upload popup modal -->
+<div id="speechPopup">
+  <div class="popup-content">
+    <h3>Upload a PDF</h3>
+    <input type="file" id="pdfUpload" accept="application/pdf" style="margin-bottom:15px;"/>
+    <button onclick="uploadPDF()">Upload</button>
+    <button style="margin-top:10px;" onclick="closeSpeechPopup()">Cancel</button>
+  </div>
+</div>
+
+<script>
+  function toggleSidebar() {
+    const sidebar = document.getElementById('sidebar');
+    sidebar.classList.toggle('active');
+    document.querySelector('.container').style.marginLeft = sidebar.classList.contains('active') ? '250px' : '0';
+  }
+
+  function changeBackgroundColor() {
+    const colors = ['#121212', '#282c34', '#007bff', '#28a745', '#dc3545', 'white', 'orangered'];
+    document.body.style.backgroundColor = colors[Math.floor(Math.random() * colors.length)];
+  }
+
+  function openMediaViewer(element) {
+    const url = element.closest('.card').getAttribute('data-media-url');
+    const type = element.closest('.card').getAttribute('data-media-type');
+    const container = document.getElementById('mediaPreviewContent');
+    container.innerHTML = '';
+
+    const lowerType = type.toLowerCase();
+
+    if (lowerType.startsWith('image/')) {
+      const img = document.createElement('img');
+      const previewImg = element.querySelector('img');
+      img.src = previewImg ? previewImg.src : url;
+      img.style.maxWidth = '100%';
+      img.style.maxHeight = '80vh';
+      container.appendChild(img);
+    } else if (lowerType === 'application/pdf') {
+      const iframe = document.createElement('iframe');
+      iframe.src = url;
+      iframe.style.width = '100%';
+      iframe.style.height = '80vh';
+      iframe.frameBorder = '0';
+      container.appendChild(iframe);
+    } else if (lowerType.startsWith('video/')) {
+      const v = document.createElement('video');
+      v.src = url;
+      v.controls = true;
+      v.autoplay = true;
+      v.style.maxWidth = '100%';
+      v.style.maxHeight = '80vh';
+      container.appendChild(v);
+    } else if (lowerType.startsWith('audio/')) {
+      const a = document.createElement('audio');
+      a.src = url;
+      a.controls = true;
+      a.autoplay = true;
+      a.style.width = '100%';
+      container.appendChild(a);
+    } else {
+      container.innerHTML = 'Preview not available.';
+    }
+
+    document.getElementById('mediaPreviewModal').style.display = 'flex';
+  }
+
+  function closeMediaPreview() {
+    document.getElementById('mediaPreviewModal').style.display = 'none';
+    document.getElementById('mediaPreviewContent').innerHTML = '';
+  }
+
+  function filterCategory(cat) {
+    document.querySelectorAll('.category-btn').forEach(btn => {
+      btn.classList.remove('active');
+      if (cat === 'all' || btn.textContent.toLowerCase().includes(cat)) {
+        btn.classList.add('active');
+      }
+    });
+    document.querySelectorAll('.grid .card').forEach(c => {
+      const mType = c.getAttribute('data-media-type');
+      if (cat === 'all') c.style.display = '';
+      else if (cat === 'images') c.style.display = mType.startsWith('image/') ? '' : 'none';
+      else if (cat === 'music') c.style.display = mType.startsWith('audio/') ? '' : 'none';
+      else if (cat === 'pdfs') c.style.display = mType === 'application/pdf' ? '' : 'none';
+      else if (cat === 'videos') c.style.display = mType.startsWith('video/') ? '' : 'none';
+    });
+  }
+
+  function filterSearch() {
+    const q = document.getElementById('searchInput').value.toLowerCase();
+    document.querySelectorAll('.grid .card').forEach(c => {
+      const fname = c.querySelector('.filename').textContent.toLowerCase();
+      c.style.display = fname.includes(q) ? '' : 'none';
+    });
+  }
+
+  // --- New code for speech popup and PDF upload ---
+  // Show speech popup when clicking the microphone icon
+  document.getElementById('openSpeechPopup').addEventListener('click', function() {
+    document.getElementById('speechPopup').style.display = 'flex';
+  });
+
+  // Close speech popup
+  function closeSpeechPopup() {
+    document.getElementById('speechPopup').style.display = 'none';
+  }
+
+  // Upload PDF function
+  function uploadPDF() {
+    const fileInput = document.getElementById('pdfUpload');
+    const file = fileInput.files[0];
+
+    if (file && file.type === 'application/pdf') {
+      const reader = new FileReader();
+      reader.onload = function(e) {
+        // Create new card element
+        const grid = document.getElementById('files-grid');
+
+        const newCard = document.createElement('div');
+        newCard.className = 'card';
+
+        // Set data attributes
+        newCard.setAttribute('data-media-url', e.target.result);
+        newCard.setAttribute('data-media-type', 'application/pdf');
+
+        // Fill inner HTML
+        newCard.innerHTML = `
+          <div class="preview" onclick="openMediaViewer(this)">
+            <div class="placeholder">
+              <i class="fas fa-file-pdf"></i> <span>${file.name}</span>
+            </div>
+          </div>
+          <div class="action-icons">
+            <a class="icon-btn" href="${e.target.result}" download="${file.name}" title="Download ${file.name}"><i class="fas fa-download"></i></a>
+          </div>
+          <div class="filename">${file.name}</div>
+        `;
+
+        // Append to grid
+        grid.appendChild(newCard);
+
+        // Close the popup
+        closeSpeechPopup();
+
+        // Reset input
+        fileInput.value = '';
+      };
+      reader.readAsDataURL(file);
+    } else {
+      alert('Please select a valid PDF file.');
+    }
+  }
+</script>
+
+</body>
+</html>

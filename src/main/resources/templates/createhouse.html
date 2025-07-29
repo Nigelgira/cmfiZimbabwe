@@ -1,0 +1,272 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" />
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css">
+<head>
+    <title>Add New Person</title>
+    <meta charset="UTF-8" />
+    <style>
+        body {
+            font-family: 'Helvetica Neue', Helvetica, Arial, sans-serif;
+            background-color: #f5f9ff;
+            margin: 0;
+            padding: 0;
+        }
+
+        /* Container for sidebar and main content */
+        .container {
+            display: flex;
+            height: 100vh; /* Full viewport height */
+        }
+
+        /* Sidebar styles */
+        .sidebar {
+            width: 250px;
+            background-color: #2c3e50;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            padding: 20px;
+        }
+
+        /* Logo inside sidebar */
+        .sidebar .logo {
+            width: 80px;
+            height: auto;
+            margin-bottom: 30px;
+        }
+
+        /* Navigation links */
+        nav {
+            display: flex;
+            flex-direction: column;
+            width: 100%;
+        }
+
+        nav a {
+            padding: 12px 20px;
+            margin-bottom: 10px;
+            text-decoration: none;
+            color: #ecf0f1;
+            font-weight: 600;
+            border-radius: 4px;
+            transition: background 0.2s;
+        }
+
+        nav a:hover {
+            background-color: #34495e;
+        }
+
+        /* Main content area */
+        .main-content {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            padding: 20px;
+            overflow-y: auto; /* Scroll if needed */
+        }
+
+        /* Header with logo and title */
+        header {
+            display: flex;
+            align-items: center;
+            padding: 20px 0;
+        }
+
+        /* Logo in header */
+        .header-logo {
+            width: 80px;
+            height: auto;
+            margin-right: 20px;
+            border-radius: 8px;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.1);
+        }
+
+        /* Title styling */
+        h1 {
+            margin: 0;
+            font-size: 2em;
+            color: #333;
+        }
+
+        /* Main container for form */
+        .form-container {
+            max-width: 700px;
+            margin-top: 30px;
+            background-color: #ffffff;
+            padding: 30px;
+            border-radius: 10px;
+            box-shadow: 0 4px 15px rgba(0,0,0,0.1);
+        }
+
+        /* Form styles */
+form {
+            display: flex;
+            flex-direction: column;
+        }
+
+        form div {
+            margin-bottom: 15px;
+        }
+
+        label {
+            font-weight: 600;
+            display: block;
+            margin-bottom: 5px;
+            color: #555;
+        }
+
+        input[type="text"], select {
+            width: 100%;
+            padding: 10px 15px;
+            border-radius: 5px;
+            border: 1px solid #ccc;
+            font-size: 1em;
+            transition: border-color 0.2s;
+        }
+
+        input[type="text"]:focus, select:focus {
+            border-color: #0066cc;
+            outline: none;
+        }
+
+        button {
+            padding: 12px 20px;
+            background-color: #0066cc;
+            color: #fff;
+            border: none;
+            border-radius: 5px;
+            font-size: 1em;
+            cursor: pointer;
+            transition: background-color 0.2s;
+        }
+
+        button:hover {
+            background-color: #005bb5;
+        }
+
+        /* Back link styling */
+a.back-link {
+            display: inline-block;
+            margin-top: 20px;
+            color: #0066cc;
+            text-decoration: none;
+            font-weight: 600;
+        }
+
+        a.back-link:hover {
+            text-decoration: underline;
+        }
+
+        /* Responsive adjustments */
+        @media(max-width: 960px) {
+            body {
+                flex-direction: column;
+            }
+            .container {
+                flex-direction: column;
+                height: auto;
+            }
+            .sidebar {
+                width: 100%;
+                flex-direction: row;
+                justify-content: space-around;
+            }
+            .main-content {
+                width: 100%;
+                padding: 10px;
+            }
+        }
+    </style>
+</head>
+<body>
+<div class="container">
+    <!-- Sidebar -->
+    <div class="sidebar">
+        <img th:src="@{/u.png}" alt="Logo" class="logo" />
+        <nav>
+            <a th:href="@{/home}">Home</a>
+            <a th:href="@{/user}">Posts</a>
+            <a th:href="@{/posts}">Chart</a>
+            <a th:href="@{/settings}">Settings</a>
+            <a th:href="@{/logout}">Logout</a>
+        </nav>
+    </div>
+
+    <!-- Main Content -->
+    <div class="main-content">
+        <!-- Header with logo and title -->
+        <header>
+            <img th:src="@{/u.png}" alt="Logo" class="header-logo" />
+            <h1>CHRISTIAN MISSIONARY FELLOWSHIP INTERNATIONAL</h1>
+            <span class="username" th:text="${session.username}"></span>
+        </header>
+
+        <!-- Form container -->
+        <div class="form-container">
+            <div th:if="${message}" th:text="${message}"></div>
+            <form th:action="@{/house/new}" th:object="${people}" method="post">
+                <div>
+                    <label for="name">Name:</label>
+                    <input type="text" id="name" th:field="*{name}" required />
+                </div>
+                <div>
+                    <label for="age">Age:</label>
+                    <input type="text" id="age" th:field="*{age}" required />
+                </div>
+                <div>
+                    <label for="gender">Gender:</label>
+                    <select id="gender" th:field="*{gender}">
+                        <option th:value="'male'" th:text="'Male'"></option>
+                        <option th:value="'female'" th:text="'Female'"></option>
+                    </select>
+                </div>
+                <div>
+                    <label for="level">Level:</label>
+                    <select id="level" th:field="*{level}">
+                        <option th:each="lvl : ${T(com.nigelpunanji.gmail.cmfi_Zimbabwe_Registration.enums.Level).values()}"
+                                th:value="${lvl}"
+                                th:text="${lvl}">Level</option>
+                    </select>
+                </div>
+                <div>
+                    <label for="status">Marital Status:</label>
+                    <select id="status" th:field="*{status}">
+                        <option th:value="'single'" th:text="'Single'"></option>
+                        <option th:value="'married'" th:text="'Married'"></option>
+                        <option th:value="'divorced'" th:text="'Divorced'"></option>
+                    </select>
+                </div>
+                <div>
+                    <label for="address">Address:</label>
+                    <input type="text" id="address" th:field="*{address}" required />
+                </div>
+
+                <div>
+                    <label for="phoneNumber">Phone Number:</label>
+                    <input type="text" id="phoneNumber" th:field="*{phoneNumber}" required />
+                </div>
+
+                <div>
+                    <label for="email">Email:</label>
+                    <input type="text" id="Email" th:field="*{email}" required />
+                </div>
+                <div>
+                    <label for="locality">Locality:</label>
+                    <input type="text" id="locality" th:field="*{locality}" />
+                </div>
+                <div>
+                    <label for="houseChurch">House Church</label>
+                    <input type="text" id="houseChurch" th:field="*{houseChurch}" />
+                </div>
+
+                <div>
+                    <button type="submit">Register</button>
+                </div>
+            </form>
+            <a th:href="@{/house}" class="back-link">Back to List</a>
+        </div>
+    </div>
+</div>
+</body>
+</html>

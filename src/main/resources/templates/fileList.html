@@ -1,0 +1,640 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" xmlns:sec="http://www.w3.org/1999/xhtml">
+<head>
+  <title>File Records Gallery</title>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <!-- Include Font Awesome for Icons -->
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" />
+  <!-- Google Font -->
+  <link href="https://fonts.googleapis.com/css2?family=Roboto:wght@400;500;700&display=swap" rel="stylesheet" />
+  <style>
+    /* Basic Reset & Layout */
+    body {
+        margin: 0;
+        font-family: 'Roboto', sans-serif;
+        background-color: #f4f7f6;
+        color: #333;
+        display: flex;
+        min-height: 100vh;
+    }
+
+    /* Sidebar styles */
+    .sidebar {
+        width: 200px;
+        background-color: #2c3e50;
+        padding-top: 20px;
+        box-shadow: 2px 0 5px rgba(0,0,0,0.1);
+        display: flex;
+        flex-direction: column;
+        height: 100vh;
+        position: fixed;
+        top: 0;
+        left: 0;
+        z-index: 1000;
+    }
+
+    .sidebar-header {
+        color: #ecf0f1;
+        font-size: 1.5em;
+        text-align: center;
+        margin-bottom: 20px;
+        font-weight: 700;
+    }
+
+    .sidebar a {
+        color: #ecf0f1;
+        padding: 12px 15px;
+        text-decoration: none;
+        display: flex;
+        align-items: center;
+        margin-bottom: 5px;
+        transition: background-color 0.3s ease, color 0.3s ease;
+    }
+
+    .sidebar a i {
+        margin-right: 10px;
+        font-size: 1.2em;
+    }
+
+    .sidebar a:hover {
+        background-color: #34495e;
+        color: #fff;
+    }
+
+    /* Main content styles */
+    .main {
+        margin-left: 220px;
+        flex: 1;
+        padding: 30px;
+    }
+
+    h1 {
+        color: #2d3748;
+        margin-bottom: 20px;
+        text-align: center;
+        font-weight: 600;
+    }
+
+    /* Category Navbar Styles */
+    .category-navbar {
+      display: flex;
+      justify-content: center;
+      background-color: #ffffff;
+      padding: 10px 0;
+      box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+      margin-bottom: 20px;
+    }
+
+    .category-navbar ul {
+      list-style: none;
+      display: flex;
+      gap: 30px;
+      margin: 0;
+      padding: 0;
+    }
+
+    .category-navbar a {
+      text-decoration: none;
+      font-weight: 600;
+      color: #2c3e50;
+      padding: 8px 16px;
+      border-radius: 4px;
+      transition: background-color 0.2s, color 0.2s;
+      display: flex;
+      align-items: center;
+    }
+
+    .category-navbar a:hover,
+    .category-navbar a.active {
+      background-color: #e2e8f0;
+      color: #1a202c;
+    }
+
+    /* Search bar styles */
+    .search-container {
+        margin-bottom: 50px;
+        display: flex;
+        justify-content: center;
+    }
+    .search-container form {
+        display: flex;
+        width: 100%;
+        max-width: 600px;
+        background-color: #fff;
+        border-radius: 8px;
+        overflow: hidden;
+        box-shadow: 0 2px 5px rgba(0,0,0,0.1);
+    }
+    .search-container input[type="text"] {
+        flex: 1;
+        padding: 14px 20px;
+        font-size: 1.1em;
+        border: none;
+        outline: none;
+    }
+    .search-container input[type="text"]:focus {
+        outline: 2px solid #4299e1;
+        outline-offset: -2px;
+    }
+    .search-container button {
+        padding: 14px 25px;
+        background-color: #4299e1;
+        color: white;
+        border: none;
+        cursor: pointer;
+        font-size: 1.1em;
+        transition: background 0.3s ease;
+    }
+    .search-container button:hover {
+        background-color: #3182ce;
+    }
+
+    /* Grid for items */
+    .grid-container {
+        display: grid;
+        grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+        gap: 30px;
+        padding-bottom: 40px;
+    }
+
+    /* Card styles */
+    .card {
+        background: #fff;
+        border-radius: 10px;
+        box-shadow: 0 4px 10px rgba(0,0,0,0.1);
+        display: flex;
+        flex-direction: column;
+        overflow: hidden;
+        transition: transform 0.2s ease-in-out, box-shadow 0.2s ease-in-out;
+        position: relative;
+    }
+
+    .card:hover {
+        transform: translateY(-8px);
+        box-shadow: 0 8px 20px rgba(0,0,0,0.15);
+    }
+
+    /* Preview area styles */
+    .preview-area {
+        width: 100%;
+        height: 180px;
+        overflow: hidden;
+        position: relative;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        background-color: #e2e8f0;
+        cursor: pointer;
+        border-top-left-radius: 10px;
+        border-top-right-radius: 10px;
+    }
+
+    /* Make action icons hidden by default, shown on hover over preview-area */
+    .action-icons {
+        position: absolute;
+        top: 10px;
+        right: 10px;
+        z-index: 5;
+        display: flex;
+        gap: 8px;
+        opacity: 0; /* Hidden by default */
+        transition: opacity 0.3s ease;
+    }
+
+    /* Show icons when hovering over the preview area */
+    .preview-area:hover .action-icons {
+        opacity: 1;
+    }
+
+    .action-icon-btn {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        width: 36px;
+        height: 36px;
+        background-color: rgba(45, 55, 72, 0.8);
+        color: white;
+        border-radius: 50%;
+        font-size: 1.1em;
+        cursor: pointer;
+        transition: background-color 0.2s, transform 0.1s;
+        border: none;
+        padding: 0;
+    }
+
+    .action-icon-btn:hover {
+        background-color: rgba(45, 55, 72, 1);
+        transform: scale(1.1);
+    }
+
+    .action-icon-btn.delete {
+        background-color: rgba(237, 100, 100, 0.8);
+    }
+    .action-icon-btn.delete:hover {
+        background-color: rgba(237, 100, 100, 1);
+    }
+
+    /* Styles for media previews */
+    .preview-area img {
+        width: 100%;
+        height: 100%;
+        object-fit: cover;
+        display: block;
+        border-top-left-radius: 10px;
+        border-top-right-radius: 10px;
+    }
+
+    .preview-area video {
+        width: 100%;
+        height: 100%;
+        object-fit: cover;
+        display: block;
+        border-top-left-radius: 10px;
+        border-top-right-radius: 10px;
+    }
+
+    /* Placeholder styles */
+    .placeholder {
+        width: 100%;
+        height: 100%;
+        display:flex;
+        flex-direction: column;
+        align-items:center;
+        justify-content:center;
+        background-color:#ebf4ff;
+        font-size:14px;
+        color:#555;
+        text-align: center;
+        border-top-left-radius: 10px;
+        border-top-right-radius: 10px;
+    }
+    .placeholder i {
+        font-size: 3.5em;
+        margin-bottom: 10px;
+        color: #95a5a6;
+    }
+
+    /* Modal styles */
+    #mediaModal {
+        display:none;
+        position:fixed;
+        top:0; left:0;
+        width:100%; height:100%;
+        background: rgba(0,0,0,0.95);
+        justify-content: center;
+        align-items: center;
+        z-index:2000;
+        padding:10px;
+    }
+    #mediaModal .modal-content-wrapper {
+        position: relative;
+        max-width:95%;
+        max-height:95%;
+        background:#000;
+        padding:20px;
+        border-radius:8px;
+        display:flex;
+        justify-content:center;
+        align-items:center;
+        box-sizing: border-box;
+        overflow: hidden;
+    }
+
+    #mediaModal button.close {
+        position:absolute;
+        top:15px; right:15px;
+        background:transparent;
+        border:none;
+        color:white;
+        font-size:32px;
+        cursor:pointer;
+        z-index:10;
+        padding: 5px;
+        text-shadow: 0 0 8px rgba(0,0,0,0.8);
+    }
+    #mediaModal button.close:hover {
+        transform: rotate(90deg);
+    }
+
+    #modalMediaElement {
+        max-width:100%;
+        max-height:100%;
+        display: block;
+    }
+    #modalContentPlaceholder {
+        color: white;
+        font-size: 1.2em;
+        text-align: center;
+    }
+
+    /* Responsive adjustments (unchanged) */
+    @media (max-width: 768px) {
+      /* ... existing responsive styles ... */
+      .sidebar {
+        width: 100%;
+        height: auto;
+        position: relative;
+        padding-top: 10px;
+        flex-direction: row;
+        justify-content: space-around;
+        box-shadow: none;
+        margin-bottom: 20px;
+      }
+    }
+  </style>
+</head>
+<body>
+<!-- Sidebar Navigation -->
+<div class="sidebar" sec:authorize="hasRole('ADMIN')">
+  <span class="username" th:text="${session.username}"></span>
+  <div class="sidebar-header">SynapseSpace</div>
+  <a th:href="@{/files}">
+    <i class="fas fa-home"></i> Home
+  </a>
+  <a th:href="@{/students/add}">
+    <i class="fas fa-user-plus"></i> Add Student
+  </a>
+  <a th:href="@{/students}">
+    <i class="fa fa-graduation-cap" aria-hidden="true"></i> View All Student
+  </a>
+  <a th:href="@{/user/all}">
+    <i class="fa fa-users" aria-hidden="true"></i> View All Users
+  </a>
+  <a th:href="@{/tm}">
+    <i class="fa fa-users" aria-hidden="true"></i> Version Control
+  </a>
+
+  <a th:href="@{/upload}">
+    <i class="fas fa-upload"></i> Upload File
+  </a>
+  <a th:href="@{/posts}">
+    <i class="fas fa-comments"></i> Chart
+  </a>
+  <a th:href="@{/dashboard}">
+    <i class="fas fa-upload"></i> Student Dashboard
+  </a>
+  <a th:href="@{/game}">
+    <i class="fas fa-upload"></i>Game
+  </a>
+  <a th:href="@{/snake}">
+    <i class="fas fa-upload"></i>snakes game
+  </a>
+  <a th:href="@{/tm}">
+    <i class="fas fa-upload"></i>Object Detector
+  </a>
+  <a th:href="@{/students/countByGender}">
+    <i class="fa-solid fa-calculator"></i> <!-- Cog/Settings icon -->
+    Count by gender
+  </a>
+  <a th:href="@{/user/create-password}">
+    <i class="fas fa-cogs"></i> Change Password
+  </a>
+
+
+  <a th:href="@{/auth/login}">
+    <i class="fa fa-sign-out" aria-hidden="true"></i> Logout
+  </a>
+
+
+</div>
+
+<!-- Main Content -->
+<div class="main">
+  <h1>File Records Gallery</h1>
+
+  <!-- Category Navbar -->
+  <nav class="category-navbar">
+    <ul>
+      <li><a href="#" class="category-link active" data-category="all">All</a></li>
+      <li><a href="#" class="category-link" data-category="music">Music</a></li>
+      <li><a href="#" class="category-link" data-category="videos">Videos</a></li>
+      <li><a href="#" class="category-link" data-category="pdfs">PDFs</a></li>
+      <li><a href="#" class="category-link" data-category="images">
+         Pictures
+      </a></li>
+    </ul>
+  </nav>
+
+  <!-- Search Area -->
+  <div class="search-container">
+<!--    <form th:action="@{/files}" method="get">-->
+<!--      <input type="text" name="name" placeholder="Search by file name" th:value="${searchName}" />-->
+<!--      <button type="submit">Search</button>-->
+<!--    </form>-->
+    <div class="search-container">
+      <input type="text" id="searchInput" placeholder="Search by file name" oninput="filterSearch()" />
+      <button type="submit">Search</button>
+    </div>
+  </div>
+<!--  <div class="search-container">-->
+<!--    <input type="text" id="searchInput" placeholder="Search files..." oninput="filterSearch()" />-->
+<!--    <button><i class="fas fa-search"></i></button>-->
+<!--  </div>-->
+
+  <!-- Grid of items -->
+  <div class="grid-container">
+    <div class="card" th:each="fileRecord : ${fileRecords}">
+      <!-- Preview Area -->
+      <div class="preview-area"
+           th:attr="data-media-url=@{/media/{id}(id=${fileRecord.id})}, data-media-type=${fileRecord.contentType}"
+           onclick="openMediaViewer(this.getAttribute('data-media-url'), this.getAttribute('data-media-type'))">
+
+        <!-- Example Image -->
+        <img th:if="${fileRecord.isImage}"
+             th:src="@{'data:' + ${fileRecord.contentType} + ';base64,' + ${fileRecord.fileContentBase64}}"
+             alt="Image Preview"/>
+
+        <!-- Video preview -->
+        <video th:if="${#strings.startsWith(fileRecord.contentType, 'video/') }"
+               th:src="@{/media/{id}(id=${fileRecord.id})}"
+               controls></video>
+
+        <!-- PDF placeholder -->
+        <div th:if="${fileRecord.contentType == 'application/pdf'}" class="placeholder">
+          <i class="fas fa-file-pdf"></i>
+          <span>PDF Document</span>
+        </div>
+
+        <!-- Audio placeholder -->
+        <div th:if="${#strings.startsWith(fileRecord.contentType, 'audio/')} " class="placeholder">
+          <i class="fas fa-file-audio"></i>
+          <span>Audio File</span>
+        </div>
+
+        <!-- Other types placeholder -->
+        <div th:if="!${fileRecord.isImage} and ${fileRecord.contentType != 'application/pdf'}
+                          and !${#strings.startsWith(fileRecord.contentType, 'video/')}
+                          and !${#strings.startsWith(fileRecord.contentType, 'audio/')}"
+             class="placeholder">
+          <i class="fas fa-file"></i>
+          <span>No Preview Available</span>
+        </div>
+
+        <!-- Action Icons (download & delete) always visible for testing -->
+        <div class="action-icons">
+          <a class="action-icon-btn" th:href="@{/media/{id}(id=${fileRecord.id})}" download th:title="'Download ' + ${fileRecord.fileName}">
+            <i class="fas fa-download"></i>
+          </a>
+          <form th:action="@{/delete/{id}(id=${fileRecord.id})}" method="post" style="display:inline;" onsubmit="return confirm('Are you sure you want to delete this file?');">
+            <button type="submit" class="action-icon-btn delete" th:title="'Delete ' + ${fileRecord.fileName}">
+              <i class="fas fa-trash-alt"></i>
+            </button>
+          </form>
+        </div>
+
+      </div>
+      <!-- Card Content -->
+      <div class="card-content">
+        <div class="file-name" th:text="${fileRecord.fileName}">File Name</div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Modal overlay for viewing media -->
+<div id="mediaModal">
+  <div class="modal-content-wrapper">
+    <button class="close" onclick="closeModal()">×</button>
+    <div id="modalMediaElement"></div>
+    <div id="modalContentPlaceholder" style="display: none;"></div>
+  </div>
+</div>
+
+<!-- Scripts -->
+<script>
+  // Filter functionality
+ function filterSearch() {
+   const query = document.getElementById('searchInput').value.toLowerCase();
+   const cards = document.querySelectorAll('.grid-container .card');
+
+   cards.forEach(card => {
+     const filename = card.querySelector('.file-name').textContent.toLowerCase();
+     card.style.display = filename.includes(query) ? '' : 'none';
+   });
+ }
+ // Filter functionality (same as before)
+ document.addEventListener('DOMContentLoaded', () => {
+   const categoryLinks = document.querySelectorAll('.category-link');
+   const cards = document.querySelectorAll('.grid-container .card');
+
+   function filterByCategory(category) {
+     categoryLinks.forEach(l => l.classList.remove('active'));
+     const activeLink = document.querySelector(`.category-link[data-category="${category}"]`);
+     if (activeLink) activeLink.classList.add('active');
+
+     cards.forEach(card => {
+       const mediaType = card.querySelector('.preview-area').getAttribute('data-media-type');
+       if (category === 'all') {
+         card.style.display = '';
+       } else if (category === 'music') {
+         if (mediaType.startsWith('audio/')) {
+           card.style.display = '';
+         } else {
+           card.style.display = 'none';
+         }
+       } else if (category === 'videos') {
+         if (mediaType.startsWith('video/')) {
+           card.style.display = '';
+         } else {
+           card.style.display = 'none';
+         }
+       } else if (category === 'pdfs') {
+         if (mediaType === 'application/pdf') {
+           card.style.display = '';
+         } else {
+           card.style.display = 'none';
+         }
+       } else if (category === 'images') {
+         if (mediaType && mediaType.startsWith('image/')) {
+           card.style.display = '';
+         } else {
+           card.style.display = 'none';
+         }
+       }
+     });
+   }
+   function filterSearch() {
+   const query = document.getElementById('searchInput').value.toLowerCase();
+   document.querySelectorAll('.grid .card').forEach(card => {
+     const filename = card.querySelector('.filename').textContent.toLowerCase();
+     card.style.display=filename.includes(query)?'' :'none';
+   });
+ }
+
+   // Initialize with 'all'
+   filterByCategory('all');
+
+   // Attach event listeners
+   categoryLinks.forEach(link => {
+     link.addEventListener('click', (e) => {
+       e.preventDefault();
+       const category = e.target.getAttribute('data-category');
+       filterByCategory(category);
+     });
+   });
+ });
+
+ // Function to open media in modal
+ function openMediaViewer(url, type) {
+   const modal = document.getElementById('mediaModal');
+   const mediaDiv = document.getElementById('modalMediaElement');
+   mediaDiv.innerHTML = '';
+   document.getElementById('modalContentPlaceholder').style.display = 'none';
+
+   const lowerType = type ? type.toLowerCase() : '';
+
+   let media;
+   if (lowerType.startsWith('image/')) {
+     media = document.createElement('img');
+     media.src = url;
+   } else if (lowerType === 'application/pdf') {
+     media = document.createElement('iframe');
+     media.src = url;
+   } else if (lowerType.startsWith('video/')) {
+     media = document.createElement('video');
+     media.src = url;
+     media.controls = true;
+     media.autoplay = true;
+   } else if (lowerType.startsWith('audio/')) {
+     media = document.createElement('audio');
+     media.src = url;
+     media.controls = true;
+     media.autoplay = true;
+   } else {
+     document.getElementById('modalContentPlaceholder').innerHTML = 'Preview not available for this file type: ' + type;
+     document.getElementById('modalContentPlaceholder').style.display = 'block';
+     modal.style.display = 'flex';
+     return;
+   }
+
+   media.style.maxWidth = '100%';
+   media.style.maxHeight = '100%';
+
+   mediaDiv.appendChild(media);
+   modal.style.display = 'flex';
+ }
+
+ function closeModal() {
+   const modal = document.getElementById('mediaModal');
+   const mediaDiv = document.getElementById('modalMediaElement');
+   // Stop media
+   const media = mediaDiv.querySelector('video, audio');
+   if (media) {
+     media.pause();
+     media.currentTime = 0;
+     media.removeAttribute('src');
+     media.load();
+   }
+   modal.style.display = 'none';
+   mediaDiv.innerHTML = '';
+ }
+
+ window.onclick = function(event) {
+   if (event.target == document.getElementById('mediaModal')) {
+     closeModal();
+   }
+ };
+</script>
+</body>
+</html>

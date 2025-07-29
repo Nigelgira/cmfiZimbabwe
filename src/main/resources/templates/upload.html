@@ -1,0 +1,510 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head>
+    <title>Upload & Record Media</title>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+
+    <!-- Font Awesome for icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" />
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" />
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css">
+
+    <style>
+        /* Reset some default styles */
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+
+        body {
+            font-family: 'Arial', sans-serif;
+            background-color: #ecf0f1;
+            display: flex;
+            height: 100vh;
+            color: #2c3e50;
+        }
+
+        /* Sidebar styles */
+         .sidebar {
+        width: 200px;
+        background-color: #2c3e50;
+        padding-top: 20px;
+        box-shadow: 2px 0 5px rgba(0,0,0,0.1);
+        display: flex;
+        flex-direction: column;
+        height: 100vh;
+        position: fixed;
+        top: 0;
+        left: 0;
+        z-index: 1000;
+    }
+
+    .sidebar-header {
+        color: #ecf0f1;
+        font-size: 1.5em;
+        text-align: center;
+        margin-bottom: 20px;
+        font-weight: 700;
+    }
+
+    .sidebar a {
+        color: #ecf0f1;
+        padding: 12px 15px;
+        text-decoration: none;
+        display: flex;
+        align-items: center;
+        margin-bottom: 5px;
+        transition: background-color 0.3s ease, color 0.3s ease;
+    }
+
+    .sidebar a i {
+        margin-right: 10px;
+        font-size: 1.2em;
+    }
+
+    .sidebar a:hover {
+        background-color: #34495e;
+        color: #fff;
+    }    .toggle-btn {
+      background: none;
+      border: none;
+      color: white;
+      cursor: pointer;
+      font-size: 1.5em;
+      margin-bottom: 20px; /* Space below the toggle icon */
+    }
+        /* Main content styles */
+        .content {
+            margin-left: 220px;
+            padding: 40px 30px;
+            flex: 1;
+            overflow-y: auto;
+            width: calc(100% - 220px);
+        }
+
+        /* Container styles */
+        .container {
+            max-width: 900px;
+            margin: 0 auto;
+            background: #fff;
+            padding: 40px;
+            border-radius: 12px;
+            box-shadow: 0 4px 15px rgba(0,0,0,0.1);
+        }
+
+        h1 {
+            text-align: center;
+            margin-bottom: 30px;
+            font-size: 2em;
+            color: #2c3e50;
+        }
+
+        /* Form styles */
+        form {
+            display: flex;
+            flex-direction: column;
+        }
+
+        label {
+            font-weight: 600;
+            margin-top: 15px;
+            margin-bottom: 8px;
+            font-size: 1em;
+        }
+
+        input[type="text"],
+        input[type="file"] {
+            padding: 12px 15px;
+            border: 1px solid #ccc;
+            border-radius: 8px;
+            font-size: 1em;
+            transition: border-color 0.2s;
+        }
+
+        input[type="text"]:focus,
+        input[type="file"]:focus {
+            border-color: #2980b9;
+            outline: none;
+        }
+
+        /* Buttons */
+        button {
+            margin-top: 20px;
+            padding: 14px;
+            font-size: 1.1em;
+            border: none;
+            border-radius: 8px;
+            cursor: pointer;
+            transition: background 0.3s, transform 0.2s;
+        }
+
+        button:hover {
+            transform: translateY(-2px);
+            opacity: 0.95;
+        }
+
+        /* Specific button styles */
+        #uploadBtn {
+            background-color: #2980b9;
+            color: #fff;
+        }
+
+        #uploadBtn:hover {
+            background-color: #3498db;
+        }
+
+        /* Recording controls styles */
+        .record-section {
+            margin-top: 50px;
+        }
+
+        .record-section h2 {
+            text-align: center;
+            margin-bottom: 15px;
+            color: #2c3e50;
+            font-size: 1.8em;
+        }
+
+        #recordControls {
+            display: flex;
+            flex-wrap: wrap;
+            justify-content: center;
+            gap: 15px;
+            margin-top: 20px;
+        }
+
+        #recordControls button {
+            min-width: 150px;
+            padding: 12px 20px;
+            font-size: 1em;
+            border-radius: 8px;
+            font-weight: 600;
+        }
+
+        #startAudioBtn {
+            background-color: #27ae60;
+            color: #fff;
+        }
+
+        #stopAudioBtn {
+            background-color: #c0392b;
+            color: #fff;
+        }
+
+        #startVideoBtn {
+            background-color: #27ae60;
+            color: #fff;
+        }
+
+        #stopVideoBtn {
+            background-color: #c0392b;
+            color: #fff;
+        }
+
+        /* Save recording button */
+        #saveRecordingBtn {
+            display: none;
+            margin: 25px auto 0 auto;
+            background-color: #2980b9;
+            color: #fff;
+            padding: 14px 25px;
+            font-size: 1.1em;
+            border-radius: 8px;
+            cursor: pointer;
+            transition: background 0.3s, transform 0.2s;
+        }
+
+        #saveRecordingBtn:hover {
+            background-color: #3498db;
+            transform: translateY(-2px);
+        }
+
+        /* Preview styles */
+        #recordPreview {
+            margin-top: 30px;
+            display: flex;
+            justify-content: center;
+            gap: 15px;
+            flex-wrap: wrap;
+        }
+
+        #recordPreview video,
+        #recordPreview audio {
+            max-width: 100%;
+            border-radius: 10px;
+            box-shadow: 0 4px 10px rgba(0,0,0,0.15);
+        }
+
+        /* Spinner overlay styles */
+        .spinner-overlay {
+            display: none;
+            position: fixed;
+            top: 0; left: 0;
+            width: 100%; height: 100%;
+            background: rgba(0, 0, 0, 0.3);
+            z-index: 2000;
+            justify-content: center;
+            align-items: center;
+        }
+
+        .spinner {
+            border: 8px solid #f3f3f3;
+            border-top: 8px solid #2980b9;
+            border-radius: 50%;
+            width: 70px;
+            height: 70px;
+            animation: spin 1s linear infinite;
+        }
+
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+
+        /* Responsive adjustments */
+        @media(max-width: 768px){
+            body {
+                flex-direction: column;
+            }
+            .sidebar {
+                width: 100%;
+                height: auto;
+                position: relative;
+            }
+            .content {
+                margin-left: 0;
+                padding: 20px;
+            }
+            #recordControls {
+                flex-direction: column;
+                align-items: center;
+            }
+        }
+    </style>
+</head>
+<body>
+
+<!-- Sidebar Navigation -->
+<div class="sidebar">
+    <span class="username" th:text="${session.username}"></span>
+    <div class="sidebar-header">SynapseSpace</div>
+    <a th:href="@{/files}">
+        <i class="fas fa-home"></i> Home
+    </a>
+    <a th:href="@{/students/add}">
+        <i class="fas fa-user-plus"></i> Add Student
+    </a>
+    <a th:href="@{/students}">
+        <i class="fa fa-graduation-cap" aria-hidden="true"></i> View All Student
+    </a>
+    <a th:href="@{/user/all}">
+        <i class="fa fa-users" aria-hidden="true"></i> View All Users
+    </a>
+    <a th:href="@{/teacher/assignments/add}">
+        <i class="fa fa-users" aria-hidden="true"></i> View All Users
+    </a>
+
+    <a th:href="@{/upload}">
+        <i class="fas fa-upload"></i> Upload File
+    </a>
+    <a th:href="@{/posts}">
+        <i class="fas fa-comments"></i> Chart
+    </a>
+    <a th:href="@{/dashboard}">
+        <i class="fas fa-upload"></i> Student Dashboard
+    </a>
+    <a th:href="@{/students/countByGender}">
+        <i class="fa-solid fa-calculator"></i> <!-- Cog/Settings icon -->
+        Count by gender
+    </a>
+    <a th:href="@{/user/create-password}">
+        <i class="fas fa-cogs"></i> Change Password
+    </a>
+
+    <a th:href="@{/auth/login}">
+        <i class="fa fa-sign-out" aria-hidden="true"></i> Logout
+    </a>
+</div>
+
+<!-- Main Content Area -->
+<div class="content">
+    <div class="container">
+        <h1>Upload & Record Media</h1>
+
+        <!-- File Upload Form -->
+        <form th:action="@{/upload}" method="post" enctype="multipart/form-data" id="uploadForm">
+            <label for="fileName">File Name:</label>
+            <input type="text" id="fileName" name="fileName" placeholder="Enter file name" required />
+
+            <label for="file">Select File:</label>
+            <input type="file" id="file" name="file" />
+
+            <button type="submit" id="uploadBtn">Upload File</button>
+        </form>
+
+        <!-- Recording Section -->
+        <div class="record-section">
+            <h2>Record Audio or Video</h2>
+            <p style="text-align:center; max-width:600px; margin:auto; font-size:1em; color:#555;">Use the buttons below to start/stop recording. The video preview appears during recording.</p>
+            <div id="recordControls">
+                <button id="startAudioBtn"><i class="fas fa-microphone"></i> Start Audio</button>
+                <button id="stopAudioBtn" disabled><i class="fas fa-microphone-slash"></i> Stop Audio</button>
+                <button id="startVideoBtn"><i class="fas fa-video"></i> Start Video</button>
+                <button id="stopVideoBtn" disabled><i class="fas fa-video-slash"></i> Stop Video</button>
+            </div>
+            <button id="saveRecordingBtn"><i class="fas fa-save"></i> Save Recording</button>
+            <div id="recordPreview"></div>
+        </div>
+    </div>
+</div>
+
+<!-- Spinner Overlay -->
+<div class="spinner-overlay" id="uploadSpinner">
+    <div class="spinner"></div>
+</div>
+
+<!-- Scripts -->
+<script>
+    const startAudioBtn = document.getElementById('startAudioBtn');
+    const stopAudioBtn = document.getElementById('stopAudioBtn');
+    const startVideoBtn = document.getElementById('startVideoBtn');
+    const stopVideoBtn = document.getElementById('stopVideoBtn');
+    const saveBtn = document.getElementById('saveRecordingBtn');
+    const previewContainer = document.getElementById('recordPreview');
+
+    let mediaRecorder;
+    let currentStream;
+    let recordedBlob;
+    let recordingType; // 'audio' or 'video'
+
+    function showSpinner() {
+        document.getElementById('uploadSpinner').style.display='flex';
+    }
+    function hideSpinner() {
+        document.getElementById('uploadSpinner').style.display='none';
+    }
+
+    async function startMedia(constraints) {
+        currentStream = await navigator.mediaDevices.getUserMedia(constraints);
+        mediaRecorder = new MediaRecorder(currentStream);
+        const chunks = [];
+
+        mediaRecorder.ondataavailable = e => {
+            if (e.data.size > 0) chunks.push(e.data);
+        };
+
+        mediaRecorder.onstop = () => {
+            recordedBlob = new Blob(chunks, { type: constraints.video ? 'video/webm' : 'audio/webm' });
+            displayPreview(recordedBlob, constraints.video ? 'video' : 'audio');
+        };
+
+        mediaRecorder.start();
+
+        // Show live stream in a video element
+        let liveVideo = document.getElementById('livePreview');
+        if (!liveVideo) {
+            liveVideo = document.createElement('video');
+            liveVideo.id = 'livePreview';
+            liveVideo.autoplay = true;
+            liveVideo.muted = true;
+            liveVideo.style.maxWidth = '100%';
+            liveVideo.style.borderRadius = '8px';
+            previewContainer.innerHTML = '';
+            previewContainer.appendChild(liveVideo);
+        }
+        liveVideo.srcObject = currentStream;
+    }
+
+    function displayPreview(blob, type) {
+        const liveVideo = document.getElementById('livePreview');
+        if (liveVideo) {
+            liveVideo.srcObject = null;
+        }
+        previewContainer.innerHTML = '';
+        const url = URL.createObjectURL(blob);
+        if (type === 'audio') {
+            const audio = document.createElement('audio');
+            audio.controls = true;
+            audio.src = url;
+            previewContainer.appendChild(audio);
+        } else {
+            const video = document.createElement('video');
+            video.controls = true;
+            video.src = url;
+            previewContainer.appendChild(video);
+        }
+        // Show save button
+        saveBtn.style.display='inline-block';
+    }
+
+    function toggleButtons(active='') {
+        startAudioBtn.disabled = active === 'audio';
+        stopAudioBtn.disabled = active !== 'audio';
+        startVideoBtn.disabled = active === 'video';
+        stopVideoBtn.disabled = active !== 'video';
+    }
+
+    // Event Listeners for recording
+    document.getElementById('startAudioBtn').onclick = () => {
+        startMedia({ audio: true }).then(() => {
+            recordingType='audio';
+            toggleButtons('audio');
+        }).catch(e => alert('Error: ' + e.message));
+    };
+
+    document.getElementById('stopAudioBtn').onclick = () => {
+        mediaRecorder.stop();
+        currentStream.getTracks().forEach(t => t.stop());
+        toggleButtons();
+    };
+
+    document.getElementById('startVideoBtn').onclick = () => {
+        startMedia({ video: true, audio: true }).then(() => {
+            recordingType='video';
+            toggleButtons('video');
+        }).catch(e => alert('Error: ' + e.message));
+    };
+
+    document.getElementById('stopVideoBtn').onclick = () => {
+        mediaRecorder.stop();
+        currentStream.getTracks().forEach(t => t.stop());
+        toggleButtons();
+    };
+
+    // Save button handler to upload recorded media
+    document.getElementById('saveRecordingBtn').onclick = () => {
+        if (!recordedBlob) return;
+
+        const formData = new FormData();
+        // Generate filename with timestamp, e.g., recording_1634567890.webm
+        const filename = `recording_${Date.now()}.webm`;
+        formData.append('file', recordedBlob, filename);
+        formData.append('fileName', filename);
+
+        showSpinner();
+
+        fetch('@{/upload}', {
+            method: 'POST',
+            body: formData
+        })
+        .then(res => {
+            hideSpinner();
+            if (res.ok) {
+                alert('Upload successful!');
+                previewContainer.innerHTML = '';
+                document.getElementById('saveRecordingBtn').style.display='none';
+                recordedBlob = null;
+            } else {
+                alert('Upload failed');
+            }
+        })
+        .catch(e => {
+            hideSpinner();
+            alert('Error: ' + e.message);
+        });
+    };
+</script>
+</body>
+</html>
